@@ -59,7 +59,7 @@ def test_game_offline():
                 "INVALID_OPERATION" in msg.text else None)
         ready = "!document.getElementById('status') && !!navigator.serviceWorker.controller"
         with server() as url:
-            page.goto(url + "v4/")
+            page.goto(url + "v5/")
             page.wait_for_function(ready, timeout=60000)
             count = page.evaluate("""async () => {
                 const [key] = await caches.keys();
@@ -71,6 +71,26 @@ def test_game_offline():
         page.wait_for_timeout(1600)
         primary = (86, 273, 330, 282)
         assert yellow_coverage(capture(page, "title"), primary) > 0.5
+        # The game is now offline. Exercise the real WebGL hit targets,
+        # including the original arrow, the wider label and Safari Back.
+        def tap(x, y):
+            page.touchscreen.tap(x, y)
+            page.wait_for_timeout(1050)
+
+        settings_done = (618, 323, 741, 331)
+        tap(774, 37)
+        assert yellow_coverage(capture(page, "settings"), settings_done) > 0.6
+        tap(66, 33)
+        assert yellow_coverage(capture(page, "back_home"), primary) > 0.5
+        tap(774, 37)
+        tap(530, 109)  # Standard
+        tap(682, 342)  # Done
+        assert yellow_coverage(capture(page, "done_home"), primary) > 0.5
+        tap(774, 37)
+        assert page.evaluate("history.state") == "crease-xi-menu"
+        page.go_back()
+        page.wait_for_timeout(1250)
+        assert yellow_coverage(capture(page, "browser_back"), primary) > 0.5
         for i, (x, y, delay) in enumerate([(144, 248, 1250), (662, 350, 1100),
                                             (310, 341, 2300), (387, 340, 6000)]):
             page.touchscreen.tap(x, y)
@@ -80,12 +100,28 @@ def test_game_offline():
         match = capture(page, "match")
         # The landscape HUD has either the round Ground button or the Bowl bar.
         assert yellow_coverage(match, (702, 305, 766, 345)) > 0.25
+        tap(779, 34)  # Pause
+        tap(420, 246)  # Settings
+        assert yellow_coverage(capture(page, "match_settings"), settings_done) > 0.6
+        tap(124, 32)
+        resume_button = (333, 126, 500, 134)
+        assert yellow_coverage(capture(page, "back_pause"), resume_button) > 0.6
+        tap(421, 288)  # How to Play
+        tap(105, 32)
+        assert yellow_coverage(capture(page, "help_back"), resume_button) > 0.6
+        tap(421, 146)  # Resume
+        assert yellow_coverage(capture(page, "resumed_play"), (702, 305, 766, 345)) > 0.25
         page.reload()
         page.wait_for_function(ready, timeout=60000)
         page.wait_for_timeout(2400)
         resume = capture(page, "resume")
         assert yellow_coverage(resume, primary) < 0.16
         assert yellow_coverage(resume, (86, 220, 330, 231)) > 0.4, "Expected Resume Match"
+        tap(774, 37)
+        audio = Image.open(BytesIO(capture(page, "audio_saved"))).convert("RGB")
+        assert audio.getpixel((489, 101))[2] > audio.getpixel((343, 101))[2] + 40
+        tap(386, 107)  # Gentle
+        tap(122, 35)
         # Launch practice beside the saved match and tap both square
         # directions. The gold stick should follow the intended shot.
         page.touchscreen.tap(210, 304)
@@ -100,7 +136,7 @@ def test_game_offline():
             assert yellow_coverage(pose, (other-4, 261, other+4, 269)) < .25, stroke
         assert not errors, errors
         browser.close()
-        print(f"{name} offline startup, touch, save and aiming check passed.")
+        print(f"{name} offline startup, touch, Back, sound preferences, save and aiming checks passed.")
 
 
 if __name__ == "__main__":

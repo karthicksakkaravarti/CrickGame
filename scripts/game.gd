@@ -8,8 +8,18 @@ const TIPS=[
 	["01   /   BATTING","Drag to aim. Drag farther for power. Select footwork before the run-up.","Tap Play Ball. Tap Ground, Loft or Defend as the white marker","enters the green zone. A late or early swing can find an edge."],
 	["02   /   RUNNING","After contact tap Run, then Next to queue a second run.","Cancel removes a queued run or sends both batters back.","Dive near the crease to beat the throw. Boundaries score automatically."],
 	["03   /   BOWLING","Drag on the pitch or map. Pick a delivery and adjust power.","Tap Bowl, then Release when the marker reaches the green zone.","Change bowler between overs. Reposition fielders using Field."]]
-var page="home"
-var prev="home"
+var page:="home":
+	set(value):
+		if value==page:return
+		page=value
+		# A press can change screens before the next draw. Do not let a
+		# second touch activate the old screen or drag its controls.
+		clear_input()
+		if is_node_ready():
+			sound.stadium(page=="play")
+			sync_web_panel()
+			queue_redraw()
+var panel_parent:="home"
 var g
 var m
 var sound
@@ -20,6 +30,7 @@ var difficulty=1
 var pitch=0
 var night=false
 var muted=false
+var gentle:=true
 var camera=0
 var xi=range(15)
 var swap=-1
@@ -55,15 +66,26 @@ var result_time=0.0
 var offline_badge="OFFLINE"
 var cache_check=0.0
 var can_expand=false
+const PANEL_ENTRY := "crease-xi-menu"
+var web_history
+var web_back_callback
+var closing_panel := false
 
 func _ready():
 	if OS.has_feature("web"):
 		offline_badge="CHECKING CACHE"
 		can_expand=bool(JavaScriptBridge.eval("!!document.fullscreenEnabled"))
+		# Leave the host's history alone when embedded in another page.
+		if JavaScriptBridge.eval("window === window.top"):
+			web_history=JavaScriptBridge.get_interface("history")
+			web_back_callback=JavaScriptBridge.create_callback(on_web_back)
+			JavaScriptBridge.get_interface("window").addEventListener("popstate",web_back_callback)
+			sync_web_panel()
 	var config=ConfigFile.new()
 	config.load(preferences_path)
 	history=config.get_value("user","history",[])
 	muted=config.get_value("user","mute",false)
+	gentle=config.get_value("user","gentle",true)
 	camera=config.get_value("user","camera",0)
 	custom=config.get_value("user","field",[])
 	quality=config.get_value("user","quality",2 if OS.has_feature("web") else 1)
@@ -72,13 +94,41 @@ func _ready():
 	read_save()
 	sound=preload("res://scripts/sound.gd").new()
 	add_child(sound)
-	sound.enable(!muted)
+	sound.enable(!muted,gentle)
 	new_world()
 	get_viewport().size_changed.connect(refresh)
 	refresh()
 	set_process(true)
 
+func has_panel() -> bool:
+	return page in ["setup","practice","history","picker","squad","toss","settings","help","field","bowlers"] or (page=="card" and from_pause)
+
+# One same-document entry while menus are open lets Safari Back dismiss
+# them. UI navigation removes its entry without firing Back a second time.
+func sync_web_panel():
+	if web_history==null or closing_panel:return
+	var entry=str(web_history.state)==PANEL_ENTRY
+	if has_panel() and !entry:
+		web_history.pushState(PANEL_ENTRY,"")
+	elif !has_panel() and entry:
+		closing_panel=true
+		web_history.back()
+
+func on_web_back(_args):
+	if closing_panel:
+		closing_panel=false
+		sync_web_panel()
+	elif has_panel() and str(web_history.state)!=PANEL_ENTRY:
+		action("back")
+
+func clear_input():
+	hotspots.clear()
+	hold.clear()
+	pressed=""
+	marker=-1
+
 func refresh():
+	clear_input()
 	offset=(size-Vector2(1280,600))*.5
 	queue_redraw()
 
@@ -86,11 +136,12 @@ func prefs():
 	var config=ConfigFile.new()
 	config.set_value("user","history",history)
 	config.set_value("user","mute",muted)
+	config.set_value("user","gentle",gentle)
 	config.set_value("user","camera",camera)
 	config.set_value("user","field",custom)
 	config.set_value("user","quality",quality)
 	config.save(preferences_path)
-	sound.enable(!muted)
+	sound.enable(!muted,gentle)
 
 func new_world():
 	if g!=null:
@@ -164,7 +215,6 @@ func start_game(user_bats,resume=false,training=false):
 		g.restrict_field()
 		g.reset_poses()
 	started=true
-	sound.play("crowd")
 	if resume:
 		xi=m.s.xi.duplicate()
 		for idx in 15:
@@ -175,10 +225,13 @@ func start_game(user_bats,resume=false,training=false):
 	first_card=false
 
 func _notification(what):
-	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and page=="play":
-		page="pause"
-		hold.clear()
-		pressed=""
+	if !is_node_ready():return
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		if page=="home" and OS.has_feature("android"):get_tree().quit()
+		else:action("back")
+	elif what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		if page=="play":page="pause"
+		clear_input()
 		queue_redraw()
 
 func _process(delta):
@@ -442,9 +495,11 @@ func draw_settings():
 	header("SETTINGS")
 	for i in 3:
 		var y=136+i*120
-		text_at(["Stadium sound","Batting camera","Frame limit" if OS.has_feature("web") else "Graphics"][i],99,y+32,27)
-		segments(["audio","angle","quality"][i],[["On","Off"],["End on","Close","Broadcast"],(["30 fps","45 fps","60 fps"] if OS.has_feature("web") else ["Low","Standard","High"])][i],[int(muted),camera,quality][i],478,y,699,66,23)
-	text_at("Match progress and preferences are stored on this device.",100,523,21,SUB)
+		text_at(["Game sound","Batting camera","Frame limit" if OS.has_feature("web") else "Graphics"][i],99,y+32,27)
+		var audio_mode=2 if muted else int(!gentle)
+		segments(["audio","angle","quality"][i],[["Gentle","Standard","Off"],["End on","Close","Broadcast"],(["30 fps","45 fps","60 fps"] if OS.has_feature("web") else ["Low","Standard","High"])][i],[audio_mode,camera,quality][i],478,y,699,66,23)
+	text_at("Changes are saved on this device.",100,523,22,SUB)
+	cta("back","DONE",905,487,275,72)
 
 func draw_pause():
 	title("MATCH PAUSED",640,114,63,TXT,.5)
@@ -513,7 +568,7 @@ func draw_card():
 	if s.status=="done":
 		glyph("star",83,557,GOLD)
 		text_at("Player of the match    /    "+m.mvp(),110,557,21,TXT)
-	if paused:btn("pause","BACK",904,499,301,64)
+	if paused:btn("back","BACK",904,499,301,64)
 	elif practice:
 		btn("menu","MAIN MENU",749,501,207,65)
 		cta("repeat","RETRY",969,499,242,65)
@@ -817,32 +872,32 @@ func draw_bowlers():
 		if ok:text_at("PICK",x+339,y+62,17,LIME,1)
 
 func _input(event):
+	if event is InputEventKey and event.pressed and !event.echo and event.keycode==KEY_ESCAPE:
+		action("back")
+		return
 	if size.x<size.y:return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		touch_seen=Time.get_ticks_msec()
 		if event is InputEventScreenTouch:
-			touch(event.index,event.position-offset,event.pressed)
+			touch(event.index,event.position-offset,event.pressed and !event.canceled)
 		else:drag(event.index,event.position-offset)
-	elif Time.get_ticks_msec()-touch_seen>900:
+	elif event is InputEventMouse:
+		# Some browsers dispatch a synthetic click after a touchscreen tap.
+		if event.device==InputEvent.DEVICE_ID_EMULATION or Time.get_ticks_msec()-touch_seen<450:return
 		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
 			touch(-1,event.position-offset,event.pressed)
 		elif event is InputEventMouseMotion:
 			mouse=event.position-offset
 			drag(-1,mouse)
 			queue_redraw()
-		elif event is InputEventKey and event.pressed and !event.echo:
-			if event.keycode==KEY_ESCAPE:
-				if page=="play":action("pause")
-				elif page=="pause":action("continue")
-				elif at(Vector2(90,54))=="back":action("back")
-			if page=="play" and event.keycode==KEY_SPACE:
-				match g.state:
-					"result":action("next")
-					"ready":action("begin")
-					"meter":action("release")
-					"delivery":action("swing")
-					"live","return":action("run")
-			queue_redraw()
+	elif event is InputEventKey and event.pressed and !event.echo:
+		if page=="play" and event.keycode==KEY_SPACE:
+			match g.state:
+				"result":action("next")
+				"ready":action("begin")
+				"meter":action("release")
+				"delivery":action("swing")
+				"live","return":action("run")
 
 func touch(idx,p,down):
 	if !down:
@@ -896,8 +951,15 @@ func drag(idx,p):
 				hint="" if g.place_field(marker,(p-map)/field_scale) else "Outside limits or too close"
 	queue_redraw()
 
+func leave_match():
+	practice=false
+	new_world()
+	page="home"
+
 func action(key:String):
-	if key not in ["swing","loft","defend","release"]:sound.play("tap")
+	if key in ["settings","help"] and page not in ["home","pause"]:return
+	if key=="back" and page=="home":return
+	if key not in ["swing","loft","defend","release","mute"] and !key.begins_with("audio"):sound.play("tap")
 	hint=""
 	match key:
 		"mute":
@@ -925,9 +987,16 @@ func action(key:String):
 				"bowlers":page="play"
 				"setup","practice","history":page="home"
 				"squad","toss","picker":page="setup"
-				_:page=prev
+				"help","settings":page=panel_parent
+				"play":
+					if g.state=="replay":g.end_replay()
+					else:page="pause"
+				"pause":page="play"
+				"card":
+					if from_pause:page="pause"
+					else:leave_match()
 		"settings","help":
-			prev=page
+			panel_parent=page
 			page=key
 		"toss","squad":
 			swap=-1
@@ -943,14 +1012,9 @@ func action(key:String):
 		"again":
 			called=false
 			page="toss"
-			sound.play("quiet")
 		"pause":page="pause"
 		"continue":page="play"
-		"menu":
-			sound.play("quiet")
-			practice=false
-			new_world()
-			page="home"
+		"menu":leave_match()
 		"watch":g.watch()
 		"stop":g.end_replay()
 		"freeze":g.replay_paused=!g.replay_paused
@@ -1066,8 +1130,10 @@ func action(key:String):
 					g.delivery_camera()
 				prefs()
 			elif key.begins_with("audio"):
-				muted=i==1
+				muted=i==2
+				if !muted:gentle=i==0
 				prefs()
+				if !muted:sound.play("tap")
 			elif key.begins_with("quality"):
 				quality=i
 				apply_quality()

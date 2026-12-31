@@ -1,6 +1,6 @@
 # Build and test Crease XI locally
 
-Use this guide for the Godot project in [CrickGame](https://github.com/karthicksakkaravarti/CrickGame). It covers version 0.4. The game runs offline. You need internet access for the first checkout, tool downloads and initial web install.
+Use this guide for the Godot project in [CrickGame](https://github.com/karthicksakkaravarti/CrickGame). It covers version 0.5. The game runs offline. You need internet access for the first checkout, tool downloads and initial web install.
 
 **If you only have an iPhone**, use the Safari preview or ask someone with a computer to serve the web build over HTTPS. For a signed app with a hosted Mac, see [the iPhone guide](tools/ios/README.md). An iPhone cannot run the Godot desktop editor or Xcode.
 
@@ -66,11 +66,18 @@ On Windows use `py -3 tools/test.py`. Wait for **All three Godot suites passed.*
 | --- | --- |
 | `tests/rules.gd` | Scoring, dismissals, extras, strike changes, match results and 50 simulations |
 | `tests/motion.gd` | 384 mirrored contact cases, late and timed swings at 60 Hz, bat direction, elbows, running, bowling and replay alignment |
-| `tests/gameplay.gd` | Three complete matches, field settings, scorecards, replays, match history, save and resume, and practice isolation |
+| `tests/gameplay.gd` | Back navigation, rapid taps, sound modes, three complete matches, replay, save and resume, and practice isolation |
 
 To debug a single suite, run `godot --headless --script tests/motion.gd` after import. Substitute either other script path as needed. Inspect the first assertion or script error in the output.
 
-## 4. Check the batting motion by eye
+## 4. Test the controls and sound
+
+1. From Home, tap Settings twice quickly. Use **Back**. Open it again and use **Done**. Both should take you home.
+2. Start Practice and pause the match. Open Settings, How to Play and Scorecard in turn. Each Back button should return to the pause menu. Resume should continue the same ball. In a separate browser tab, check browser Back from Settings too.
+3. Compare **Gentle** and **Standard** at the same device volume. Listen for the muted wooden taps and a single reaction on a wicket. Pause and check that the background sound fades out.
+4. Try **Off**, relaunch the game and verify it stays muted. Unmute from Home. Settings should show the previous sound level.
+
+### Check the batting motion by eye
 
 1. Open **Practice → Batting**. Use the opening right-hander. Aim right for a square cut, left for a pull and straight up for a drive.
 2. Tap **Play Ball**. Watch the bat lift as the batter shifts weight. Tap **Ground** in the green band, then repeat with a late tap. The hands and bat should keep moving through impact.
@@ -88,7 +95,7 @@ sh tools/build-web.sh
 python3 tools/web.py serve
 ```
 
-Open [http://localhost:3000/v4/](http://localhost:3000/v4/) on that computer. The server listens on port 3000 on all interfaces. Use it on a trusted network and stop it with **Ctrl+C**.
+Open [http://localhost:3000/v5/](http://localhost:3000/v4/) on that computer. The server listens on port 3000 on all interfaces. Use it on a trusted network and stop it with **Ctrl+C**.
 
 On PowerShell, use the following equivalent export and serve commands after setting `$env:GODOT` as in step 2.
 
@@ -105,7 +112,7 @@ Wait for **Offline ready**, stop the server, then reload the same URL. Verify th
 
 ### Optional automated browser test
 
-After building the web version, use a Python virtual environment. The browser test starts and stops its own local server. It verifies offline reload, touch, save recovery and aiming at a phone-sized viewport.
+After building the web version, use a Python virtual environment. The browser test starts and stops its own local server. It verifies offline reload, touch, Back from Settings, browser Back, saved sound preferences, save recovery and aiming at a phone-sized viewport.
 
 ```sh
 python3 -m venv .venv

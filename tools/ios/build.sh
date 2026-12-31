@@ -14,7 +14,7 @@ case "$mode" in
 esac
 [[ ${APPLE_TEAM_ID:-} =~ ^[A-Z0-9]{10}$ ]] || die "Set APPLE_TEAM_ID to the ten-character team identifier."
 [[ ${BUNDLE_ID:-} =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || die "Set BUNDLE_ID to your unique reverse-DNS app identifier."
-export BUILD_NUMBER=${BUILD_NUMBER:-4}
+export BUILD_NUMBER=${BUILD_NUMBER:-5}
 [[ $BUILD_NUMBER =~ ^[1-9][0-9]{0,3}$ ]] || die "Set BUILD_NUMBER to an integer from 1 to 9999."
 if [[ -z ${GODOT:-} ]]; then
     GODOT=$(command -v godot || echo /Applications/Godot.app/Contents/MacOS/Godot)

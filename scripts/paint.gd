@@ -245,8 +245,13 @@ func wallpaper(dim=false):
 
 func header(name,sub="",back="back"):
 	grad(-offset.x,-offset.y,size.x,offset.y+100,Color("020d27"),Color("06143468"))
-	icon_btn(back,"back",61,21)
-	title(name,147,48,47)
+	# Keep the original arrow position, with a wider labelled target
+	# that remains usable beside a phone's screen cutout in landscape.
+	var hover=zone(back,44,3,195,91)
+	rail(65,15,156,65,Color("235286") if hover else Color("153b69"),Color("081d3a"),CYAN if hover else EDGE,10)
+	glyph("back",97,48,GOLD)
+	text_at("BACK",159,47,25,TXT,.5,true)
+	title(name,253,48,47)
 	if sub!="":text_at(sub,1209,52,21,SUB,1)
 	line(Vector2(66,95),Vector2(1214,95),Color("9cbded60"),1.6)
 	line(Vector2(66,95),Vector2(222,95),GOLD,3)

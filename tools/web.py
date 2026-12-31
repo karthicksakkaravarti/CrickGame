@@ -52,7 +52,7 @@ if (/AppleWebKit/.test(navigator.userAgent) && !/Chrom(e|ium)/.test(navigator.us
     # Serve this version under a fresh scope as well, so previously installed
     # clients can open it immediately, even with an older offline root cache.
     # Existing Home Screen shortcuts will update on their next online load.
-    for alias in (web / 'v2', web / 'v3', web / 'v4'):
+    for alias in (web / 'v2', web / 'v3', web / 'v4', web / 'v5'):
         alias.mkdir(exist_ok=True)
         for src in web.glob('index.*'):
             if not src.is_file():

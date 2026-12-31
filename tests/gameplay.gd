@@ -15,6 +15,7 @@ func run():
 	app.preferences_path=prefix+"preferences.cfg"
 	root.add_child(app)
 	app.set_process(false)
+	check_menus()
 	app.muted=true
 	app.sound.enable(false)
 	for match_id in 3:
@@ -25,6 +26,7 @@ func run():
 		app.start_game(match_id%2==0)
 		var m=app.m
 		var g=app.g
+		check_pause()
 		while m.s.status!="done":
 			if m.s.status=="break":
 				assert(app.page=="card")
@@ -133,3 +135,69 @@ func run():
 	app.queue_free()
 	await process_frame
 	quit()
+
+func check_menus():
+	assert(app.gentle and !app.muted)
+	# A second press before redraw must not open the same panel again.
+	app.zone("settings",1151,27,59,59)
+	var tap=InputEventScreenTouch.new()
+	tap.position=Vector2(1180,55)+app.offset
+	tap.pressed=true
+	app._input(tap)
+	assert(app.page=="settings" and app.hotspots.is_empty())
+	tap.index=1
+	app._input(tap)
+	app.action("settings")
+	var esc=InputEventKey.new()
+	esc.keycode=KEY_ESCAPE
+	esc.pressed=true
+	app._input(esc)
+	assert(app.page=="home","Escape after a touch should close Settings")
+	for screen in ["settings","help","history","practice"]:
+		app.action(screen)
+		app.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		assert(app.page=="home")
+	app.action("quick")
+	for screen in ["pick0","squad","toss"]:
+		app.action(screen)
+		app.action("back")
+		assert(app.page=="setup")
+	app.action("back")
+	app.action("settings")
+	var bat_level=app.sound._channels.bat.volume_db
+	app.action("audio1")
+	assert(!app.gentle and !app.muted and app.sound._channels.bat.volume_db>bat_level)
+	app.action("audio2")
+	assert(app.muted)
+	for channel in app.sound._channels.values():assert(!channel.playing)
+	app.action("back")
+	app.action("mute")
+	assert(!app.muted and !app.gentle)
+	app.action("settings")
+	app.action("audio0")
+	app.action("back")
+	assert(app.gentle and !app.muted)
+	print("Back routing, rapid presses, keyboard, system Back and sound modes passed.")
+
+func check_pause():
+	assert(app.sound._stadium)
+	app.action("back")
+	assert(app.page=="pause" and !app.sound._stadium)
+	for screen in ["settings","help","scorecard"]:
+		app.action(screen)
+		if screen!="scorecard":app.action(screen)
+		app.action("back")
+		assert(app.page=="pause")
+	app.action("back")
+	assert(app.page=="play" and app.sound._stadium)
+	if !app.m.batting():
+		var original=app.g.field.duplicate()
+		app.action("field")
+		app.action("preset1")
+		app.hold[3]="fielder"
+		app.marker=1
+		app.action("back")
+		assert(app.g.field==original and app.marker==-1 and app.hold.is_empty())
+		app.action("bowlers")
+		app.action("back")
+		assert(app.page=="play")

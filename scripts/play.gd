@@ -892,7 +892,7 @@ func finish(total,extra,wicket="",non_striker=false):
 	if wicket!="":
 		celebration="out"
 		effect.emit("stumps" if wicket in ["Bowled","Run out","Stumped"] else "appeal")
-	if wicket!="" or total>=4:effect.emit("cheer")
+	elif total>=4:effect.emit("cheer")
 	else:effect.emit("pick")
 	report="  /  ".join([CHOICES[kind],"%.0f km/h"%speed])
 	if timing!="":report+="  /  "+timing

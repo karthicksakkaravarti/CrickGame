@@ -1,8 +1,15 @@
 # Crease XI
 
-A single-player 3D cricket game for landscape touchscreens. Version 0.4 includes two-innings Quick Matches against an on-device opponent and single-over batting and bowling practice. The game includes all ten IPL franchise names, original team kits, 150 fictional squad members, a day/night stadium and local sound effects. This is an independent prototype with no league or team affiliation.
+A single-player 3D cricket game for landscape touchscreens. Version 0.5 includes two-innings Quick Matches against an on-device opponent and single-over batting and bowling practice. The game includes all ten IPL franchise names, original team kits, 150 fictional squad members, a day/night stadium and local sound effects. This is an independent prototype with no league or team affiliation.
 
 [Build and test locally](LOCAL_BUILD.md) · [iPhone installation](tools/ios/README.md)
+
+## Updated in 0.5
+
+- Settings has a wider **Back** button and a **Done** button. Either returns to Home or to the paused match menu. Rapid taps no longer change the return screen. Escape and Android Back follow the same routes. In a standalone browser tab, Back dismisses open menus.
+- **Settings → Game sound** offers Gentle, Standard and Off. Gentle is the default. The speaker on Home toggles mute and restores the last volume choice. Existing mute preferences stay in effect.
+- The game uses new local recordings for menu taps, steps, impacts and the crowd. Stadium ambience fades out while you use a menu. A wicket gets a single reaction.
+- For an existing Home Screen install, reopen it online to fetch the update, close it and relaunch. Look for **Gentle** in Settings. Wait for **Offline ready** before disconnecting. Clearing site data can erase local matches.
 
 ## Updated in 0.4
 
@@ -53,7 +60,7 @@ godot --headless --import
 godot
 ```
 
-- **Web** — Run `tools/build-web.sh`, then `python3 tools/web.py serve` on an available port 3000. For a hosted build, serve builds/web over HTTPS at a dedicated origin. Serve WASM as application/wasm. The web build is single-threaded WebGL 2. A service worker caches the game after the initial online load. The web ZIP contains ready-to-serve resources for a single directory. Local preparation also provides a /v4/ alias for previews so an older root service worker cannot load the previous build on the first visit. Opening index.html directly from Files will not run the WebAssembly game.
+- **Web** — Run `tools/build-web.sh`, then `python3 tools/web.py serve` on an available port 3000. For a hosted build, serve builds/web over HTTPS at a dedicated origin. Serve WASM as application/wasm. The web build is single-threaded WebGL 2. A service worker caches the game after the initial online load. The web ZIP contains ready-to-serve resources for a single directory. Local preparation also provides a /v5/ alias for previews so an older root service worker cannot load the previous build on the first visit. Opening index.html directly from Files will not run the WebAssembly game.
 - **iOS** — The Xcode export includes the game pack and frameworks with placeholder identifiers. A signed build requires Apple provisioning, Xcode and macOS. See [iPhone build instructions](tools/ios/README.md) for the manual hosted Mac workflow and the local export script. Do not distribute a project with the placeholder identifiers.
 - **Android** — Configure Java and the Android SDK in the editor. Run `tools/android.sh` on Linux with apksigner on PATH and Godot's debug key installed. The ARM64 APK is signed for testing. Use your own release keystore and production package ID before distribution.
 - **Art** — models/CreaseXI-Players.blend contains editable posed examples for all ten kits and five additional roles. Godot builds the articulated players, stadium and animations procedurally from scripts/player.gd and scripts/ground.gd. The stadium textures, fonts, generated menu artwork, app icon and original sound effects live in art/. Editable vector originals of the crests, practice illustrations and title are in models/. The match rules live in scripts/match.gd and the 3D simulation in scripts/play.gd.
@@ -63,10 +70,10 @@ godot
 
 Run `python3 tools/test.py` after pulling the project. The gameplay suite uses separate test files to protect local saves. See [Build and test locally](LOCAL_BUILD.md) for editor setup, browser testing, device checks and troubleshooting.
 
-The motion suite checks bat paths, grip, contact, mirrored stances, planted feet, pace and spin release, and alignment between live play and replay. The rule suite covers 50 simulated matches and scoring edge cases. The gameplay suite drives batting, bowling, field settings, running, replay seeking and camera changes, innings transitions and restore on three pitches. It also checks that both practice modes preserve a saved game and recent results. Browser checks used touch input in Chromium and Linux WebKit, including a reload with the test server stopped. Physical iPhone and Android frame rates, thermal behavior, native resume and safe-area layout need device testing. Test a cold launch in airplane mode after installation, quit after a completed ball and relaunch to verify the score. Check both landscape orientations.
+The motion suite checks bat paths, grip, contact, mirrored stances, planted feet, pace and spin release, and alignment between live play and replay. The rule suite covers 50 simulated matches and scoring edge cases. The gameplay suite tests rapid Settings taps, Back navigation, mute and volume changes. It drives batting, bowling, field settings, running, replay seeking and camera changes, innings transitions and restore on three pitches. It also checks that both practice modes preserve a saved game and recent results. Browser checks used touch input in Chromium and Linux WebKit, including a reload with the test server stopped. Physical iPhone and Android frame rates, thermal behavior, native resume and safe-area layout need device testing. Test a cold launch in airplane mode after installation, quit after a completed ball and relaunch to verify the score. Check both landscape orientations.
 
 ## Credits
 
-Godot and its dependencies are credited in [Notices](art/Notices.txt). Barlow and Barlow Condensed are licensed under the [SIL Open Font License](art/OFL.txt). Team names belong to their respective owners. Review branding and distribution rights before public release.
+The sound effects use original foley and crowd audio generated with Sound, edited and mixed for offline play. Godot and its dependencies are credited in [Notices](art/Notices.txt). Barlow and Barlow Condensed are licensed under the [SIL Open Font License](art/OFL.txt). Team names belong to their respective owners. Review branding and distribution rights before public release.
 
-To repeat the offline browser check, prepare the Web export and run `python3 tests/web_offline.py` with Python Playwright, Pillow and Chromium installed. Set `BROWSER=webkit` for WebKit. An optional `BROWSER_PATH` selects a local executable. The test serves the build on a temporary loopback port, waits for all assets to cache, stops that server and exercises touch input, restoring a save and selecting a cut and pull in practice.
+To repeat the offline browser check, prepare the Web export and run `python3 tests/web_offline.py` with Python Playwright, Pillow and Chromium installed. Set `BROWSER=webkit` for WebKit. An optional `BROWSER_PATH` selects a local executable. The test serves the build on a temporary loopback port, waits for all assets to cache and stops the server. It covers touch input, menu and browser Back, pause, saved audio preferences, restoring a match, and selecting a cut and pull in practice.

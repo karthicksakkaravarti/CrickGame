@@ -19,7 +19,7 @@ An App Store IPA cannot be installed by tapping it in Files. Installation and be
 Install Xcode with the iOS SDK, Python 3, [Godot 4.7.2 and its matching export templates](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_ios.html). Sign in to Xcode for automatic signing. Run from the repository root after replacing both example identifiers.
 
 ```bash
-export APPLE_TEAM_ID=ABCDE12345 BUNDLE_ID=com.example.creasexi BUILD_NUMBER=4
+export APPLE_TEAM_ID=ABCDE12345 BUNDLE_ID=com.example.creasexi BUILD_NUMBER=5
 bash tools/ios/build.sh project
 ```
 
