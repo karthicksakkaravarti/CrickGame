@@ -1,0 +1,14 @@
+.godot/
+builds/
+*.keystore
+*.p8
+*.mobileprovision
+*.p12
+*.jks
+*.ipa
+*.apk
+*.blend1
+
+.venv/
+__pycache__/
+.DS_Store
